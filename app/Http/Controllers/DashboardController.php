@@ -13,7 +13,8 @@ class DashboardController extends Controller
         $tz = config('app.timezone');
         $today = now($tz)->toDateString();
         $latest = Reading::max('measured_at');
-        $date = $r->query('date') ?: ($latest ? Carbon::parse($latest)->toDateString() : $today);
+        $latestGps = Reading::whereNotNull('lat')->max('measured_at');   // default peta: hari terakhir yang punya GPS
+        $date = $r->query('date') ?: ($latestGps ? Carbon::parse($latestGps)->toDateString() : $today);
 
         $weigh = fn () => Reading::where('type', 'R')->where('grams', '>', 0);   // abaikan 0 dan nilai negatif (drift)
         $todayKg = $weigh()->whereDate('measured_at', $today)->sum('grams') / 1000;
@@ -30,7 +31,7 @@ class DashboardController extends Controller
         ];
 
         $points = Reading::whereDate('measured_at', $date)->whereNotNull('lat')
-            ->orderBy('measured_at')->limit(5000)->get()
+            ->orderBy('measured_at')->orderBy('sheet_row')->limit(5000)->get()
             ->map(fn ($p) => [
                 (float) $p->lat, (float) $p->lng, $p->type,
                 $p->grams === null ? null : $p->grams / 1000,
@@ -47,13 +48,13 @@ class DashboardController extends Controller
             'daily' => $daily, 'points' => $points, 'date' => $date,
             'telMin' => $min, 'telMax' => $max, 'status' => $status,
             'pct' => min(100, round($todayKg / $max * 100)),
-            'recent' => $weigh()->orderByDesc('measured_at')->limit(15)->get(),
+            'recent' => $weigh()->orderByDesc('measured_at')->orderByDesc('sheet_row')->limit(15)->get(),
         ]);
     }
 
     public function export(Request $r)
     {
-        $q = Reading::where('type', 'R')->where('grams', '>', 0)->orderBy('measured_at');
+        $q = Reading::where('type', 'R')->where('grams', '>', 100)->orderBy('measured_at');
         if ($r->filled('from')) $q->whereDate('measured_at', '>=', $r->query('from'));
         if ($r->filled('to')) $q->whereDate('measured_at', '<=', $r->query('to'));
 
