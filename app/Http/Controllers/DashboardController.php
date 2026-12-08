@@ -23,11 +23,24 @@ class DashboardController extends Controller
 
         $series = $weigh()
             ->where('measured_at', '>=', now($tz)->subDays(29)->startOfDay())
-            ->selectRaw('date(measured_at) as d, sum(grams) as g')
+            ->selectRaw('date(measured_at) as d, sum(grams) as g, count(*) as n')
             ->groupBy('d')->orderBy('d')->get();
         $daily = [
             'labels' => $series->pluck('d')->all(),
             'data'   => $series->map(fn ($x) => round($x->g / 1000, 2))->all(),
+            'count'  => $series->map(fn ($x) => (int) $x->n)->all(),
+            'avg'    => $series->map(fn ($x) => $x->n > 0 ? round(($x->g / $x->n) / 1000, 2) : 0)->all(),
+        ];
+
+        $dowTotals = array_fill(1, 7, 0.0);
+        foreach ($weigh()->get(['measured_at', 'grams']) as $row) {
+            if ($row->measured_at) {
+                $dowTotals[$row->measured_at->dayOfWeekIso] += $row->grams / 1000;
+            }
+        }
+        $weekly = [
+            'labels' => ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'],
+            'data'   => array_map(fn ($v) => round($v, 2), array_values($dowTotals)),
         ];
 
         $points = Reading::whereDate('measured_at', $date)->whereNotNull('lat')
@@ -44,8 +57,7 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'todayKg' => $todayKg, 'monthKg' => $monthKg, 'monthN' => $monthN,
-            'latest' => $latest ? Carbon::parse($latest)->format('d M Y H:i') : null,
-            'daily' => $daily, 'points' => $points, 'date' => $date,
+            'latest' => $latest ? Carbon::parse($latest)->format(Carbon::parse($latest)->format('H:i') === '00:00' ? 'd M Y' : 'd M Y H:i') : null,            'daily' => $daily, 'weekly' => $weekly, 'points' => $points, 'date' => $date,
             'telMin' => $min, 'telMax' => $max, 'status' => $status,
             'pct' => min(100, round($todayKg / $max * 100)),
             'recent' => $weigh()->orderByDesc('measured_at')->orderByDesc('sheet_row')->limit(15)->get(),
