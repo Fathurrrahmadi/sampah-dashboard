@@ -11,12 +11,12 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--tx)}
-header{background:var(--acc);color:#fff;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;flex-shrink:0}
+header{background:var(--acc);color:#fff;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;flex-shrink:0}
 header h1{margin:0;font-size:1.05rem}
 header small{opacity:.85;font-size:.8rem}
 .hdr-btn{color:#fff;text-decoration:none;font-size:.82rem;border:1px solid rgba(255,255,255,.45);padding:5px 10px;border-radius:6px;white-space:nowrap}
 .hdr-btn:hover{background:rgba(255,255,255,.12)}
-main{flex:1;min-height:0;width:100%;margin:0;padding:10px 8px;display:grid;grid-template-rows:auto auto 1fr;gap:10px}
+main{flex:1;min-height:0;width:100%;max-width:1600px;margin:0 auto;padding:10px 14px;display:grid;grid-template-rows:auto auto 1fr;gap:10px}
 .grid{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
 .card h2{margin:0 0 6px;font-size:.85rem;color:var(--mut);font-weight:600}
